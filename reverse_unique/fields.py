@@ -5,18 +5,39 @@ from django.db.models.fields.related_descriptors import ForwardManyToOneDescript
 
 
 class ReverseUniqueDescriptor(ForwardManyToOneDescriptor):
+
+    def set_value_version_safe(self, instance, value):
+        field_cache_name = None
+        try:
+            # Try the old way, pre Django 5.x
+            field_cache_name = self.field.get_cache_name()
+        except NotImplementedError:
+            # Then the new way, Django 5+
+            field_cache_name = self.field.cache_name
+        if field_cache_name:
+            # Technically, this could face a KeyError
+            instance.__dict__[field_cache_name] = value
+        else:
+            raise AttributeError(f"Field, {self.field.name}, does not have a cache attribute")
+
     def __set__(self, instance, value):
         if instance is None:
             raise AttributeError("%s must be accessed via instance" % self.field.name)
-        instance.__dict__[self.field.get_cache_name()] = value
+        self.set_value_version_safe(instance, value)
+        try:
+            # Try the old way, pre Django 5.x
+            remote_field_cache_name = self.field.related.get_cache_name()
+        except AttributeError:
+            # Then the new way, Django 5+
+            remote_field_cache_name = self.field.remote_field.cache_name
         if value is not None and not self.field.remote_field.multiple:
-            setattr(value, self.field.related.get_cache_name(), instance)
+            setattr(value, remote_field_cache_name, instance)
 
     def __get__(self, instance, *args, **kwargs):
         try:
             return super().__get__(instance, *args, **kwargs)
         except self.field.remote_field.model.DoesNotExist:
-            instance.__dict__[self.field.get_cache_name()] = None
+            self.set_value_version_safe(instance, None)
             return None
 
 
