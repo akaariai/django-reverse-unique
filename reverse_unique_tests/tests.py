@@ -141,13 +141,13 @@ class ReverseUniqueTests(TestCase):
         self.assertEqual(room1.current_reservation.guest, g1)
         self.assertEqual(room2.current_reservation.guest, g2)
         self.assertEqual(room3.current_reservation, None)
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             Room.objects.filter(current_reservation__isnull=True), [room3],
             lambda x: x)
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             Room.objects.filter(current_reservation__guest=g1), [room1],
             lambda x: x)
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             Room.objects.exclude(current_reservation__guest=g1).order_by('pk'),
             [room2, room3], lambda x: x)
 
@@ -161,11 +161,11 @@ class ReverseUniqueTests(TestCase):
         today = datetime.date.today()
         r1 = Reservation.objects.create(room=room1, guest=g1, from_date=today)
         r1.delete()
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             Room.objects.all(), [room1], lambda x: x)
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             Reservation.objects.all(), [])
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             Guest.objects.all(), [g1], lambda x: x)
 
 
@@ -195,11 +195,11 @@ class FormsTests(TestCase):
 class InheritanceTests(TestCase):
     def test_simple_join(self):
         c1 = Child.objects.create()
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             Child.objects.select_related('rel1'), [c1], lambda x: x)
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             Child.objects.select_related('rel2'), [c1], lambda x: x)
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             Child.objects.select_related('rel1', 'rel2'), [c1], lambda x: x)
         Rel1.objects.create(f1='foo', parent=c1)
         Rel2.objects.create(f1='foo', child=c1)
